@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Training-Streak</title>
+<meta name="claude:search" content="Dunkler Trainings-Tracker im Stil moderner Dashboard-Apps. Tage als trainiert markieren, Streak-Flamme mit Zähler, Streak-Freezes wie bei Duolingo, Statistik-Kacheln, Balkendiagramm der letzten 14 Tage und Monatskalender.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{
+  --bg:#0a0a0b; --card:#161618; --card2:#1f1f22; --line:#2a2a2e; --ink:#f2f2f4; --mute:#8b8b93;
+  --violet:#7b5cf5; --violet-d:#3a2e75; --mint:#6fe3a5; --lime:#d6f05a; --fire1:#7b5cf5; --fire2:#d6f05a;
+  color-scheme:dark;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 16px 32px}
+main{max-width:420px;margin:0 auto;display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:18px}
+.hero{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+.lbl{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;font-weight:600}
+.lbl::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--violet)}
+.num{font-size:68px;font-weight:800;line-height:1;letter-spacing:-.04em;margin-top:8px}
+.num small{font-size:18px;font-weight:600;color:var(--mute);letter-spacing:0;margin-left:6px}
+.flame{width:70px;height:88px;transition:filter .3s,opacity .3s,transform .25s;grid-row:1/3;grid-column:2}
+.flame.pending{filter:grayscale(.8);opacity:.5}
+.flame.out{filter:grayscale(1);opacity:.25}
+.flame{transform-origin:50% 100%}
+.flame:not(.out):not(.pending){filter:drop-shadow(0 0 14px rgba(255,130,30,.5));animation:flick 1.6s ease-in-out infinite}
+.flame:not(.out):not(.pending) .core{transform-box:fill-box;transform-origin:50% 100%;animation:core 1.1s ease-in-out infinite alternate}
+@keyframes flick{0%,100%{transform:scale(1,1)}50%{transform:scale(.97,1.05)}}
+.flame.flame.pop{animation:bounce .65s cubic-bezier(.3,1.5,.5,1)}
+.chip{display:inline-block;margin-top:10px;font-size:13px;font-weight:800;color:var(--lime)}
+.prog{margin-top:16px;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mute);font-weight:600}
+.track{flex:1;height:10px;border-radius:6px;background:var(--card2);overflow:hidden}
+.fill{height:100%;border-radius:6px;background:var(--violet);transition:width .4s}
+.msg{margin:14px 0 14px;font-size:14px;color:var(--mute);font-weight:600;min-height:20px}
+.cta{width:100%;border:0;border-radius:18px;padding:17px;font:inherit;font-weight:800;font-size:18px;cursor:pointer;color:#fff;background:var(--violet);transition:transform .12s}
+.cta:active{transform:scale(.98)}
+.sync{margin:10px 0 0;font-size:12px;color:var(--mute);text-align:center;font-weight:600}
+.cta.done{background:var(--card2);color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:15px}
+.cta:focus-visible,.d:focus-visible,.nav:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
+.tile span{font-size:13px;color:var(--mute);font-weight:600}
+.tile b{display:block;font-size:26px;font-weight:800;margin-top:6px;letter-spacing:-.02em}
+.tile b.ice{color:var(--mint)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:16px;margin-top:6px}
+.bar{flex:1;position:relative;border-radius:7px;background:var(--card2);height:20%}
+.bar.done{background:var(--violet);height:100%}
+.bar.done::before{content:"";position:absolute;left:0;right:0;top:-14px;height:12px;border-radius:7px 7px 0 0;background:repeating-linear-gradient(135deg,var(--violet-d) 0 2px,transparent 2px 5px)}
+.bar.frozen{background:var(--mint);height:55%}
+.bar.today{outline:2px solid var(--ink);outline-offset:2px}
+.sub{font-size:13px;color:var(--mute);font-weight:600;margin:0}
+.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.head h2{margin:0;font-size:17px;font-weight:800}
+.nav{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit;font-size:20px;cursor:pointer}
+.nav:disabled{opacity:.25}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.wd{text-align:center;font-size:12px;color:var(--mute);font-weight:600;padding-bottom:2px}
+.d{aspect-ratio:1;border-radius:13px;border:1px solid transparent;background:var(--card2);color:var(--ink);font:inherit;font-size:14px;font-weight:600;display:grid;place-items:center;cursor:pointer;padding:0}
+.d.empty{visibility:hidden}
+.d.future{background:none;color:var(--mute);opacity:.35;cursor:default}
+.d.today{border-color:var(--ink)}
+.d.done{background:var(--violet);color:#fff;font-weight:800}
+.d.frozen{background:var(--mint);color:#06301d;font-weight:800}
+.legend{display:flex;gap:16px;margin-top:12px;font-size:12px;color:var(--mute);font-weight:600}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.rules{font-size:12.5px;color:var(--mute);line-height:1.55;margin:4px 4px 0}
+#streak{display:inline-block}
+#streak.roll{animation:roll .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes roll{from{transform:translateY(45%);opacity:0}to{transform:none;opacity:1}}
+@keyframes bounce{0%{transform:scale(.75)}55%{transform:scale(1.25) rotate(-5deg)}100%{transform:scale(1)}}
+@keyframes cellpop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes core{from{transform:scale(1)}to{transform:scale(.86,1.14)}}
+.d.pulse{animation:cellpop .45s cubic-bezier(.3,1.6,.5,1)}
+.bars.in .bar{transform-origin:50% 100%;animation:grow .6s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(var(--i)*35ms)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAFRElEQVR4nO3dzXkTSgyFYYWHDU4HKYYa2NMC5dACe2qgGDrgYctiIAQT2fMjzRxJ513eC2Y8/kZjHCAPl8ujEL3mzekFEC7GQSrGQSrGQSrGQSrGQSrGQSrGQSrGQSrGQSrGQSrGQSrGQSrG8Y8fH96dXgIQxkEqxvFXGxscHs8YB6kYx28vBwaHR8M4SMU4RF4bFRwewjjoBsahDgkOD8ZBqupx3B4PxYdH9TjohtJx9AyGysOjdBx0G+MgVd04+u+LsjdL3TjorqJxjA6DmsOjaBzUo2Icc2Og4PCoGAd1KhfHygCoNjzKxUH9asWxfvRLDY9acdCQQnFYHfo6w6NQHDSKcZCqShy2d0GRm6VKHDShRBweB73C8CgRB83JH4ffEU8/PPLHQdOSx+F9uHMPj+Rx0IrMcew51omHR+Y4aFHaOHYe6KzDI20ctI5xkCpnHPvnfMqbJWccZCJhHKcOcb7hkTAOspItjrPHN9nwyBYHGUoVB8LBRViDlVRxkK08ceAcWZyVLMoTB5lLEgfaYUVbz5wkcZAHxkGqDHFgznDMVQ3JEAc5CR8H8gFFXluP8HGQn9hx2B/Nj0+2jxd6eMSOg1wFjsNrbHB4/BE4DvIWNQ7fdxscHiISNw7aIGQcO36TwuERNA7ag3GQKl4c+z74Kn+zBIsj3P5eibX+SHG47Ozt8WA9PCRUH2HiCLSnd0V5LjHi8NrNnsHgMDwkSB8B4gixjxPwnxd6HPg7uAL82aHH4aj/vvC5WfBBxwF+sEwgP0fcOHx3bXQYeA4P2D5A44DdLyeYzxc0Dl9zY6DeOw/EODCPkTfAZw0XB+AebYP23OHicLdyOxS7WbDiQDs6+0HtAFYc7taPfqXhARQH1KE5CGcfgOJwZ3XoywyPSnHQIJQ4cGYpApDdQInDne1dUONmgYgD5KBAQdgTiDjceRz0AsOjRhw0pUAcfkc8+/A4HwfWH+pBevzjbzvOx+Foz8nOOz/yxrHzNUvaR9I49r9aGfvIGMep1yldH4fjwP+HRM/+6mffk+aaHAhnF2ENRhLFgfOq4KxkTaI4yFqWONAOK9p6pqSIA/OVwFzViBRxkA/GQar4cSBPb+S1dYgfB7kJHgf+0cRfoS54HOSJcZDqcByPX3+eXQC4s/vz9uCvvcrwOn//+ZX/+O2TzYN/fJIv320eaq/Icax7tYn//69VJdEUfs9xu4y5H5lLyckx8WK3n1JshJyfHLvfc62Mgb0j5Pi79fNxbLX+6la6YorFQSMqxWF16MsMD4g4dlyutq+ofx/H33AISByECSUOhIOCA2Q3UOKY0f+ZtMct0P+YMT87l9hxkDOgOEBm6XE4+wAUB6HBimP40OBf54MrxBkbghYHQYGLI9XwiDw2BDAO8dgjjy+1Wz8mWhmCGQeBAI1j7Bhh3iwjqwIcGwIbh5j3YXsL3H20+GUIchxivmtWfZh2BluGgMcxBudywVnJGvQ44C6XGhdKgx6HQPVRqQwRebhcHk+vocvYv8jZ85fhhr6O35NUrjIkxORo7H9z2z9CSpYhgSZHYz8/msW/K5uxDAkXh/j1MS1pGRIxjgYikbxZNGHec1w5//l69jIk7uRohr+pgMkICf6F+H6x42hmvu/ERCXj4yduFk2GOGTl+5LcrWT2SopehqSJozn+7RSbBFk0qeJoDiaSJosmYRzPtlWSrIlnmeNoXBPJmkWTP46XTELJHcRLteK40tlKnRqulI6Dbov68TltwDhIxThIxThIxThIxThIxThIxThIxThIxThIxThIxThI9Qt2AkfCxYhbfwAAAABJRU5ErkJggg==">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Streak">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0b">
+</head>
+<body>
+<main>
+  <section class="card">
+    <div class="hero">
+      <div>
+        <div class="lbl">Aktueller Streak</div>
+        <div class="num"><span id="streak">0</span><small id="unit">Tage</small></div>
+      </div>
+      <svg id="flame" class="flame out" viewBox="0 0 64 80" aria-hidden="true">
+        <defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff2d0a"/><stop offset="1" stop-color="#ff9a1f"/></linearGradient><linearGradient id="g2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ffe04d"/></linearGradient></defs>
+        <path d="M34 2C35 15 50 24 54 42C58 60 47 78 32 78C17 78 7 64 10 48C12 38 19 31 23 22C25 30 27 34 31 35C29 24 30 11 34 2Z" fill="url(#g)"/><path d="M32 28C33 38 44 44 45 56C46 67 40 74 32 74C24 74 18 67 19 58C20 51 25 47 27 41C29 45 31 46 33 45C31 39 31 33 32 28Z" fill="url(#g2)"/>
+        <path d="M32 52C33 57 38 59 38 64C38 69 35 72 32 72C29 72 26 69 26 65C26 62 29 60 30 57C31 58 32 58 33 58C32 56 31 54 32 52Z" class="core" fill="#fff6cf"/>
+      </svg>
+    </div>
+    <div class="chip" id="chip"></div>
+    <div class="prog"><div class="track"><div class="fill" id="fill" style="width:0"></div></div><span id="pct">0 / 7</span></div>
+    <p class="msg" id="msg"></p>
+    <button class="cta" id="cta" type="button">Heute trainiert</button>
+    <p class="sync" id="sync"></p>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <button class="nav" id="prev" type="button" aria-label="Vorheriger Monat">‹</button>
+      <h2 id="title"></h2>
+      <button class="nav" id="next" type="button" aria-label="Nächster Monat">›</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="legend"><span><i style="background:var(--violet)"></i>trainiert</span><span><i style="background:var(--mint)"></i>Freeze genutzt</span></div>
+  </section>
+
+  <section class="tiles">
+    <div class="tile"><span>Trainings gesamt</span><b id="t1">0</b></div>
+    <div class="tile"><span>Diesen Monat</span><b id="t2">0</b></div>
+    <div class="tile"><span>Bester Streak</span><b id="t3">0</b></div>
+    <div class="tile"><span>Streak-Freezes</span><b class="ice" id="t4">1 / 2</b></div>
+  </section>
+
+  <section class="card">
+    <p class="sub">Letzte 14 Tage</p>
+    <div class="bars in" id="bars"></div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  var KEY='streak-days-v1', days=new Set(), frozen=new Set(), streak=0, best=0, freezes=1;
+  var now=new Date(); now.setHours(12,0,0,0);
+  var view=new Date(now.getFullYear(), now.getMonth(), 1, 12);
+  var MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  var $=function(id){return document.getElementById(id)};
+  function key(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function parse(k){var p=k.split('-');return new Date(+p[0],+p[1]-1,+p[2],12)}
+  function load(){try{var r=localStorage.getItem(KEY);if(r)JSON.parse(r).forEach(function(k){days.add(k)})}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(Array.from(days)))}catch(e){} push();}
+  var ref=null, ready=false;
+  function setSync(t){var s=$('sync'); if(s) s.textContent=t;}
+  function push(){ if(!ref||!ready) return; try{ ref.set({days:Array.from(days)}).then(function(){setSync('Gespeichert in deinem Claude-Konto')},function(){setSync('Speichern fehlgeschlagen, nur lokal gesichert')}); }catch(e){} }
+
+  function hit(){streak++; if(streak>best)best=streak; if(streak%7===0) freezes=Math.min(2,freezes+1);}
+  function sim(){
+    frozen=new Set(); streak=0; best=0; freezes=1;
+    if(!days.size) return;
+    var tk=key(now), d=parse(Array.from(days).sort()[0]);
+    while(key(d)<tk){
+      var k=key(d);
+      if(days.has(k)) hit();
+      else if(freezes>0){freezes--; frozen.add(k);}
+      else streak=0;
+      d.setDate(d.getDate()+1);
+    }
+    if(days.has(tk)) hit();
+  }
+
+  function render(){
+    sim();
+    var tk=key(now), doneToday=days.has(tk);
+    var sn=$('streak'); if(+sn.textContent!==streak){sn.classList.remove('roll');void sn.offsetWidth;sn.classList.add('roll');} sn.textContent=streak;
+    $('unit').textContent=streak===1?'Tag':'Tage';
+    $('flame').setAttribute('class','flame '+(streak===0?'out':(doneToday?'':'pending')));
+    $('chip').textContent=best>0?'Bestwert: '+best+(best===1?' Tag':' Tage'):'';
+    var r=streak%7;
+    $('fill').style.width=(streak>0&&r===0?100:r/7*100)+'%';
+    $('pct').textContent=freezes>=2?'Freezes voll':(streak>0&&r===0?7:r)+' / 7 bis Freeze';
+
+    var m;
+    if(doneToday) m=(streak%7===0&&freezes>0)?streak+' Tage am Stück. Freeze aufgeladen!':'Heute erledigt. Bis morgen!';
+    else if(streak>0) m=freezes>0?'Trainiere heute, sonst verbraucht ein Freeze den Tag.':'Trainiere heute, sonst ist die Flamme weg.';
+    else m='Starte heute deinen Streak.';
+    $('msg').textContent=m;
+    var c=$('cta'); c.className='cta'+(doneToday?' done':'');
+    c.textContent=doneToday?'Heute erledigt (zurücknehmen)':'Heute trainiert';
+
+    var ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'), mc=0;
+    days.forEach(function(k){if(k.slice(0,7)===ym)mc++});
+    $('t1').textContent=days.size; $('t2').textContent=mc; $('t3').textContent=best; $('t4').textContent=freezes+' / 2';
+
+    var b='';
+    for(var j=13;j>=0;j--){
+      var bd=new Date(now); bd.setDate(bd.getDate()-j); var bk=key(bd);
+      b+='<div class="bar'+(days.has(bk)?' done':frozen.has(bk)?' frozen':'')+(j===0?' today':'')+'" style="--i:'+(13-j)+'"></div>';
+    }
+    $('bars').innerHTML=b;
+
+    $('title').textContent=MONTHS[view.getMonth()]+' '+view.getFullYear();
+    $('next').disabled=(view.getFullYear()===now.getFullYear()&&view.getMonth()>=now.getMonth());
+    var g='';
+    ['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(function(w){g+='<div class="wd">'+w+'</div>'});
+    var first=(new Date(view.getFullYear(),view.getMonth(),1).getDay()+6)%7;
+    var n=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+    for(var e=0;e<first;e++) g+='<span class="d empty"></span>';
+    for(var i=1;i<=n;i++){
+      var dt=new Date(view.getFullYear(),view.getMonth(),i,12), k2=key(dt), cls='d', fut=k2>tk;
+      if(fut) cls+=' future'; else if(days.has(k2)) cls+=' done'; else if(frozen.has(k2)) cls+=' frozen';
+      if(k2===tk) cls+=' today';
+      var label=i+'. '+MONTHS[dt.getMonth()]+(days.has(k2)?', trainiert':frozen.has(k2)?', Freeze genutzt':'');
+      g+='<button type="button" class="'+cls+'" data-k="'+k2+'"'+(fut?' disabled':'')+' aria-label="'+label+'">'+(frozen.has(k2)&&!days.has(k2)?'❄':i)+'</button>';
+    }
+    $('grid').innerHTML=g;
+  }
+
+  function toggle(k){
+    if(days.has(k)) days.delete(k); else days.add(k);
+    save(); render();
+    var cell=document.querySelector('.d[data-k="'+k+'"]'); if(cell&&days.has(k)) cell.classList.add('pulse'); if(days.has(k)&&k===key(now)){var f=$('flame');f.classList.add('pop');setTimeout(function(){f.classList.remove('pop')},650);}
+  }
+  $('cta').addEventListener('click',function(){toggle(key(now))});
+  $('grid').addEventListener('click',function(e){var b=e.target.closest('.d'); if(b&&b.dataset.k&&!b.disabled) toggle(b.dataset.k)});
+  $('prev').addEventListener('click',function(){view.setMonth(view.getMonth()-1);render()});
+  $('next').addEventListener('click',function(){view.setMonth(view.getMonth()+1);render()});
+  load(); render(); setTimeout(function(){$('bars').classList.remove('in')},1400);
+  
+  var tm=setTimeout(function(){ if(!ready) setSync('Gespeichert auf diesem Gerät'); },10000);
+  (async function(){
+    try{
+      var db=await claude.use('db'), user=await claude.use('user');
+      if(!db||!user){ setSync('Gespeichert auf diesem Gerät'); return; }
+      var id=await user.id(), r=db.doc('data/users/'+id+'/main'), first=true;
+      r.onSnapshot(function(s){
+        var md=s.metadata||{};
+        if(md.fromCache||md.hasPendingWrites) return;
+        var remote=(s.exists&&s.data().days)||[];
+        if(first){ first=false; remote.forEach(function(k){days.add(k)}); ref=r; ready=true; clearTimeout(tm); save(); render(); }
+        else { days=new Set(remote); try{localStorage.setItem(KEY,JSON.stringify(remote))}catch(e){} render(); setSync('Gespeichert in deinem Claude-Konto'); }
+      },function(){ setSync('Gespeichert auf diesem Gerät'); });
+    }catch(e){ setSync('Gespeichert auf diesem Gerät'); }
+  })();
+})();
+</script>
+</body>
+</html>
